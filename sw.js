@@ -1,6 +1,6 @@
 /* إدارة أعمال: service worker بسيط يخلي التطبيق يفتح بدون إنترنت بعد أول تحميل */
 
-const CACHE = 'edaret-v1';
+const CACHE = 'edaret-v2';
 const ASSETS = [
     './',
     './index.html',
@@ -8,7 +8,8 @@ const ASSETS = [
     './main.css',
     './manifest.webmanifest',
     './icon-192.png',
-    './icon-512.png'
+    './icon-512.png',
+    './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -34,7 +35,7 @@ self.addEventListener('fetch', (event) => {
 
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request)
+            fetch(request, { cache: 'no-cache' })
                 .then((response) => {
                     const copy = response.clone();
                     caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
@@ -46,10 +47,14 @@ self.addEventListener('fetch', (event) => {
     }
 
     event.respondWith(
-        caches.match(request).then((hit) => hit || fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-            return response;
-        }))
+        fetch(request, { cache: 'no-cache' })
+            .then((response) => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE).then((cache) => cache.put(request, copy));
+                }
+                return response;
+            })
+            .catch(() => caches.match(request))
     );
 });

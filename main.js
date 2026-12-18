@@ -14294,6 +14294,56 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       db.setSettings((prev) => ({ ...prev, businessName: name.trim(), phone: phone.trim() }));
       setMsg(t("\u062A\u0645 \u0627\u0644\u062D\u0641\u0638"));
     };
+    const buildBackup = () => ({
+      app: "\u0625\u062F\u0627\u0631\u0629 \u0623\u0639\u0645\u0627\u0644",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      parties: db.parties,
+      products: db.products,
+      debts: db.debts,
+      payments: db.payments,
+      invoices: db.invoices,
+      expenses: db.expenses,
+      settings: db.settings
+    });
+    const markBackup = () => {
+      lsWrite("lastBackup", Date.now());
+      setMsg("\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629. \u0627\u062D\u062A\u0641\u0638 \u0628\u0627\u0644\u0645\u0644\u0641 \u0641\u064A \u0645\u0643\u0627\u0646 \u0622\u0645\u0646 (\u0648\u0627\u062A\u0633\u0627\u0628 \u0623\u0648 \u062F\u0631\u0627\u064A\u0641).");
+    };
+    const downloadBackup = () => {
+      try {
+        const json = JSON.stringify(buildBackup());
+        const fileName = "edaret-backup-" + todayISO() + ".json";
+        const file = new File([json], fileName, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: fileName }).then(markBackup).catch(() => {});
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        markBackup();
+      } catch (e2) {
+        setMsg("\u062A\u0639\u0630\u0651\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0644\u0641\u060C \u062C\u0631\u0651\u0628 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0646\u0635\u064A\u0629");
+      }
+    };
+    const pickBackupFile = (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        setRestoreText(String(r.result || ""));
+        setMsg("\u062A\u0645 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0644\u0641. \u0627\u0636\u063A\u0637 \u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0644\u0644\u062A\u0623\u0643\u064A\u062F.");
+      };
+      r.readAsText(f);
+      ev.target.value = "";
+    };
+    const lastBk = lsRead("lastBackup");
     const makeBackup = () => {
       const data2 = {
         app: t("\u0625\u062F\u0627\u0631\u0629 \u0623\u0639\u0645\u0627\u0644"),
@@ -14307,6 +14357,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         settings: db.settings
       };
       setBackup(JSON.stringify(data2));
+      lsWrite("lastBackup", Date.now());
       setMsg(t("\u0627\u0646\u0633\u062E \u0627\u0644\u0646\u0635 \u062F\u0647 \u0648\u0627\u062D\u0641\u0638\u0647 \u0641\u064A \u0645\u0643\u0627\u0646 \u0622\u0645\u0646"));
     };
     const doRestore = () => {
@@ -14375,6 +14426,9 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
           ] })
         ] }),
         sizeKb > 3e3 && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Alert, { tone: "amber", children: t("\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0643\u0628\u0631\u062A \u0642\u0648\u064A. \u0635\u062F\u0651\u0631 \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u0639\u0634\u0627\u0646 \u062A\u0628\u0642\u0649 \u0641\u064A \u0623\u0645\u0627\u0646.") }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "ba-muted", style: { marginBottom: 8 }, children: lastBk ? "\u0622\u062E\u0631 \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629: " + new Date(lastBk).toISOString().slice(0, 10) : "\u0644\u0633\u0647 \u0645\u0639\u0645\u0644\u062A\u0634 \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629" }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Btn, { variant: "primary", onClick: downloadBackup, children: "\u062A\u062D\u0645\u064A\u0644 \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 (\u0645\u0644\u0641)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { label: "\u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0645\u0646 \u0645\u0644\u0641", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("input", { type: "file", accept: ".json,application/json", onChange: pickBackupFile }) }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Btn, { variant: "ghost", onClick: makeBackup, children: t("\u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 (\u0646\u0635)") }),
         backup && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("textarea", { className: "ba-textarea", readOnly: true, value: backup, onFocus: (e2) => e2.currentTarget.select() }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { label: t("\u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0645\u0646 \u0646\u0633\u062E\u0629"), children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("textarea", { className: "ba-textarea", placeholder: t("\u0627\u0644\u0635\u0642 \u0646\u0635 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u0647\u0646\u0627"), value: restoreText, onChange: (e2) => setRestoreText(e2.target.value) }) }),
@@ -14879,12 +14933,12 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   // src/App.tsx
   var import_jsx_runtime29 = __toESM(require_jsx_runtime());
   var TABS = [
-    { key: "home", label: "\u0627\u0644\u0631\u0626\u064A\u0633\u064A\u0629" },
-    { key: "debts", label: "\u0627\u0644\u062F\u064A\u0648\u0646" },
-    { key: "stock", label: "\u0627\u0644\u0645\u062E\u0632\u0648\u0646" },
-    { key: "sales", label: "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A" },
-    { key: "expenses", label: "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641" },
-    { key: "reports", label: "\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631" }
+    { key: "home", icon: "\uD83C\uDFE0", label: "\u0627\u0644\u0631\u0626\u064A\u0633\u064A\u0629" },
+    { key: "debts", icon: "\uD83D\uDCB3", label: "\u0627\u0644\u062F\u064A\u0648\u0646" },
+    { key: "stock", icon: "\uD83D\uDCE6", label: "\u0627\u0644\u0645\u062E\u0632\u0648\u0646" },
+    { key: "sales", icon: "\uD83E\uDDFE", label: "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A" },
+    { key: "expenses", icon: "\uD83D\uDCB8", label: "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641" },
+    { key: "reports", icon: "\uD83D\uDCCA", label: "\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631" }
   ];
   function useSystemDark() {
     const [dark, setDark] = import_react32.default.useState(false);
@@ -14938,6 +14992,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     const [stack, setStack] = import_react32.default.useState(() => [initialView(params)]);
     const systemDark = useSystemDark();
     const [locked, setLocked] = import_react32.default.useState(false);
+    const [nudgeOff, setNudgeOff] = import_react32.default.useState(false);
     const lockChecked = import_react32.default.useRef(false);
     const nav = {
       push: (v) => setStack((s) => [...s, v]),
@@ -14980,6 +15035,9 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     else if (view.name === "invoice") body = /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(InvoiceScreen, { db, nav, id: view.id });
     else if (view.name === "expense-new") body = /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(ExpenseNewScreen, { db, nav });
     const onTab = view.name === "tab";
+    const recCount = db.parties.length + db.products.length + db.debts.length + db.invoices.length + db.expenses.length;
+    const lastBkApp = lsRead("lastBackup");
+    const showNudge = onTab && ready && !db.settings.sample && !nudgeOff && recCount >= 3 && (!lastBkApp || Date.now() - lastBkApp > 14 * 864e5);
     if (locked) {
       return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: "ba-app", dir: lang === "en" ? "ltr" : "rtl", lang, "data-theme": theme, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(LockScreen, { db, onUnlock: () => setLocked(false) }) });
     }
@@ -14995,17 +15053,25 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", className: "ba-icon-btn", "aria-label": "\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", onClick: () => nav.push({ name: "settings" }), children: "\u2699" })
       ] }),
-      onTab && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("nav", { className: "ba-tabs", "aria-label": "\u0623\u0642\u0633\u0627\u0645 \u0627\u0644\u062A\u0637\u0628\u064A\u0642", children: TABS.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+      onTab && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("nav", { className: "ba-tabs", "aria-label": "\u0623\u0642\u0633\u0627\u0645 \u0627\u0644\u062A\u0637\u0628\u064A\u0642", children: TABS.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
         "button",
         {
           type: "button",
           className: "ba-tab",
           "data-on": view.tab === tab.key,
           onClick: () => nav.setTab(tab.key),
-          children: t(tab.label)
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { className: "ba-tab-ic", "aria-hidden": "true", children: tab.icon }),
+            /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { className: "ba-tab-lb", children: t(tab.label) })
+          ]
         },
         tab.key
       )) }),
+      showNudge && /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "ba-banner ba-nudge", role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { children: "\u0628\u064A\u0627\u0646\u0627\u062A\u0643 \u0645\u062E\u0632\u0651\u0646\u0629 \u0639\u0644\u0649 \u062C\u0647\u0627\u0632\u0643 \u0641\u0642\u0637. \u062E\u062F \u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u0639\u0634\u0627\u0646 \u0645\u0627 \u062A\u0636\u064A\u0639\u0634." }),
+        /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", onClick: () => nav.push({ name: "settings" }), children: "\u0646\u0633\u062E\u0629 \u0627\u0644\u0622\u0646" }),
+        /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", "aria-label": "\u0625\u063A\u0644\u0627\u0642", onClick: () => setNudgeOff(true), children: "\u2715" })
+      ] }),
       body,
       !ready && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: "ba-muted", style: { textAlign: "center", padding: 12 }, children: "\u0644\u062D\u0638\u0629 \u0648\u0627\u062D\u062F\u0629..." })
     ] });
