@@ -1,0 +1,36 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f7d5f">
+<meta name="description" content="إدارة أعمال: ديون ومخزون ومبيعات ومصاريف وتقارير لأصحاب المشاريع الصغيرة.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="إدارة أعمال">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>إدارة أعمال</title>
+<link rel="stylesheet" href="./main.css">
+</head>
+<body>
+<div id="root"></div>
+<script>
+    /* التطبيق بيشتغل مستقل على الاستضافة: مفيش قناة الملف، فالتخزين محلي في المتصفح */
+    window.instinctFile = {
+        initialRoute: '/',
+        route: function () {},
+        asset: function (url) { return url; }
+    };
+</script>
+<script src="./main.js"></script>
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+    }
+</script>
+</body>
+</html>
